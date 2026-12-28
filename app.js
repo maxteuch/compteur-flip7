@@ -51,6 +51,7 @@ function vGame(g){
   const t=w.length>1?`${listN(n)} à égalité`:`${n[0]} gagne`;
   return `<header><div><div class="top">${backB}<p style="flex:1;text-align:center">${day(g.at)}</p><button class="ico" data-a="menu" data-v="${g.id}" aria-label="Options de la partie">${I.more}</button></div><div class="win"><div class="duo">${w.map(x=>avatar(pl(x.p).av,w.length>2?70:104)).join('')}</div><h1>${t}</h1><p>${pt(w[0].t)} en ${g.rounds.length} round${g.rounds.length>1?'s':''}</p></div></div></header>
   <div class="wrap"><div class="list">${rk.map(x=>`<div class="row"><span class="pos">${avatar(pl(x.p).av,44)}<b class="${x.r===1?'one':''}">${x.r}</b></span><span class="nm">${esc(pl(x.p).name)}</span><span class="tot">${x.t}</span></div>`).join('')}</div>
+  <button class="sec" style="width:100%;margin-bottom:10px" data-a="story" data-v="${g.id}">Revoir la story</button>
   ${liveG()?'':`<button class="big" data-a="again" data-v="${g.id}">Rejouer avec les mêmes</button>`}${detail(g)}</div>`}
 function vHist(){
   const gs=done();
@@ -157,7 +158,9 @@ let before=null; // saisies du round juste avant « 0 pour les autres »
 /* ---------- actions ---------- */
 const editE=(gid,i,p,x)=>{const m=x?(x.t?'total':'cards'):LS.get('mode','cards');open({k:'entry',g:gid,i,p,mode:m,c:x?.c||[],m:x?.m||[],b:!!x?.b,f:!!(x?.t&&x.f),t:x?.t&&!x.b?String(x.s):''})};
 const startG=ids=>{const g={id:'g'+uid(),at:Date.now(),st:'live',players:ids,rounds:[],cur:{}};S.sel=null;S.view=null;S.tab='play';S.hi=null;Store.save('games',g)};
-const finish=g=>{g.st='done';g.end=Date.now();g.cur={};S.hi=null;S.view={k:'g',id:g.id};Store.save('games',g)};
+const finish=g=>{g.st='done';g.end=Date.now();g.cur={};S.hi=null;S.view={k:'g',id:g.id};Store.save('games',g);story(g.id)};
+let late=null; // message « Annuler » à montrer après la story
+const story=id=>{const g=game(id);if(g?.rounds.length)Story.open(g,{name:p=>esc(pl(p).name),avatar:(p,s)=>avatar(pl(p).av,s),card:cv,colors:COL,done(){if(late){toast(late,true);late=null}}})};
 const A={
   tab(v){S.tab=v;S.view=null;S.hi=null;shown='';render()},
   back(){S.view=S.view?.from||null;S.hi=null;render()},
@@ -187,7 +190,10 @@ const A={
   askZ(v){open({k:'ask',t:'0 pour tout le monde ?',s:'Aucun score n’est saisi pour ce round. Tous les joueurs auront 0.',a:'zero',v,y:'Mettre 0'})},
   zero(v){close();const g=clone(game(v)),cur=g.cur||{},n=g.players.filter(p=>!cur[p]);if(g.st!=='live'||!n.length)return;
     before={id:v,cur:clone(cur),n:g.rounds.length+1};g.cur=cur;for(const p of n)cur[p]={s:0,b:true};
-    Store.save('games',g);A.valid(v);toast(`0 pour ${listN(n.map(p=>pl(p).name))}`,true)},
+    Store.save('games',g);A.valid(v);const m=`0 pour ${listN(n.map(p=>pl(p).name))}`;if(game(v).st==='done')late=m;else toast(m,true)},
+  story(v){story(v)},
+  storyX(){Story.close()},
+  storyStats(){Story.close();main.querySelector('.wrap h2')?.scrollIntoView({behavior:'smooth',block:'start'})},
   undoZ(){$('#toast').classList.remove('on');const g=before&&game(before.id);if(!g||g.rounds.length!==before.n)return;
     const o=clone(g);o.rounds.pop();o.cur=before.cur;o.st='live';delete o.end;before=null;S.tab='play';S.view=null;Store.save('games',o)},
   end(v){close();finish(clone(game(v)));main.scrollTop=0},
